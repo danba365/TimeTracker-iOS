@@ -158,6 +158,14 @@ extension TaskItem {
         let location = meetingLocation?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return !notes.isEmpty && notes != location
     }
+
+    /// Whether undoing a meeting's done task must ask before deleting it. Decides from the server's
+    /// current copy of the task and its file count (details are added on the web, so the phone's copy
+    /// can be stale). nil means that read failed: ask rather than risk deleting what was added.
+    static func undoNeedsConfirmation(current: TaskItem?, attachmentCount: Int?, meetingLocation: String?) -> Bool {
+        guard let current, let attachmentCount else { return true }
+        return current.hasAddedDetails(meetingLocation: meetingLocation, hasAttachments: attachmentCount > 0)
+    }
 }
 
 struct UpdateTaskInput: Codable {

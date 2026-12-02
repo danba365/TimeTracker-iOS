@@ -318,6 +318,29 @@ class TaskManager: ObservableObject {
         return updatedTask
     }
     
+    /// The task as the server has it now, or nil if it no longer exists.
+    func fetchTask(id: String) async throws -> TaskItem? {
+        guard let token = AuthManager.shared.getAccessToken() else {
+            throw TaskError.notAuthenticated
+        }
+        let url = URL(string: "\(Config.supabaseURL)/rest/v1/tasks?id=eq.\(id)&select=*")!
+        var request = URLRequest(url: url)
+        request.setValue(Config.supabaseAnonKey, forHTTPHeaderField: "apikey")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw TaskError.fetchFailed }
+        return try JSONDecoder().decode([TaskItem].self, from: data).first
+    }
+
+    /// Undo on a meeting's done task deletes it. Ask first when it has a category, notes or files,
+    /// checked against the server (they're added on the web); ask too when that check fails.
+    func meetingUndoNeedsConfirmation(_ task: TaskItem) async -> Bool {
+        let location = task.googleEventId.flatMap { CalendarEventManager.shared.event(id: $0)?.location }
+        let current = try? await fetchTask(id: task.id)
+        let files = try? await AttachmentManager.shared.attachments(for: task.id)
+        return TaskItem.undoNeedsConfirmation(current: current, attachmentCount: files?.count, meetingLocation: location)
+    }
+
     func deleteTask(id: String) async throws {
         await AttachmentManager.shared.deleteFiles(forTask: id)
         guard let token = AuthManager.shared.getAccessToken() else {
@@ -419,6 +442,7 @@ enum TaskError: LocalizedError {
     case updateFailed
     case deleteFailed
     case alreadyExists  // the meeting was already marked done (another device)
+    case fetchFailed
     
     var errorDescription: String? {
         switch self {
@@ -432,6 +456,8 @@ enum TaskError: LocalizedError {
             return "Failed to delete task"
         case .alreadyExists:
             return "This meeting is already done"
+        case .fetchFailed:
+            return "Failed to load task"
         }
     }
 }

@@ -138,7 +138,7 @@ struct TasksView: View {
                     .environmentObject(taskManager)
             }
             .sheet(item: $openedCalendarEvent) { event in
-                GoogleEventSheet(event: event) { markMeetingDone(event) }
+                GoogleEventSheet(event: event) { await createMeetingTask(event) }
                     .presentationDetents([.medium])
             }
             .confirmationDialog(
@@ -540,13 +540,13 @@ struct TasksView: View {
     private func setStatus(_ task: TaskItem, done: Bool) {
         // Undoing a meeting's done task deletes it, which brings the meeting back.
         // Ask first when that would lose a category, notes or files the owner added.
-        if !done, let googleEventId = task.googleEventId {
-            let hasAttachments = AttachmentManager.shared.taskIdsWithAttachments.contains(task.id)
-            let location = calendarManager.event(id: googleEventId)?.location
-            if task.hasAddedDetails(meetingLocation: location, hasAttachments: hasAttachments) {
-                pendingUndo = task
-            } else {
-                deleteTask(task)
+        if !done, task.googleEventId != nil {
+            Task {
+                if await taskManager.meetingUndoNeedsConfirmation(task) {
+                    pendingUndo = task
+                } else {
+                    deleteTask(task)
+                }
             }
             return
         }
@@ -555,18 +555,26 @@ struct TasksView: View {
         }
     }
 
-    /// Creates the meeting's done task; the task then replaces the meeting in the list.
+    /// Marks a meeting done from a row, swipe or the Up next card; shows an alert if it fails.
     private func markMeetingDone(_ event: CalendarEvent) {
         Task {
-            do {
-                _ = try await taskManager.createTask(CreateTaskInput(meeting: event, userId: AuthManager.shared.currentUser?.id))
-            } catch TaskError.alreadyExists {
-                // Marked done on another device first: reload so its task replaces the meeting.
-                await refreshData()
-            } catch {
-                print("❌ Failed to mark meeting done: \(error)")
-                markDoneFailed = true
-            }
+            if !(await createMeetingTask(event)) { markDoneFailed = true }
+        }
+    }
+
+    /// Creates the meeting's done task; the task then replaces the meeting in the list.
+    /// Returns false when it failed (the meeting stays as it was).
+    private func createMeetingTask(_ event: CalendarEvent) async -> Bool {
+        do {
+            _ = try await taskManager.createTask(CreateTaskInput(meeting: event, userId: AuthManager.shared.currentUser?.id))
+            return true
+        } catch TaskError.alreadyExists {
+            // Marked done on another device first: reload so its task replaces the meeting.
+            await refreshData()
+            return true
+        } catch {
+            print("❌ Failed to mark meeting done: \(error)")
+            return false
         }
     }
 
@@ -1024,9 +1032,12 @@ extension TaskItem: Hashable {
 
 struct GoogleEventSheet: View {
     let event: CalendarEvent
-    let onMarkDone: () -> Void
+    /// Returns false when marking done failed; the sheet then stays open and shows the error.
+    let onMarkDone: () async -> Bool
     @ObservedObject private var l10n = L10n.shared
     @Environment(\.dismiss) private var dismiss
+    @State private var isMarking = false
+    @State private var markFailed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -1043,19 +1054,39 @@ struct GoogleEventSheet: View {
                     .font(.system(size: 17))
             }
             Spacer()
+            if markFailed {
+                Text(l10n.markDoneFailed)
+                    .font(.system(size: 15))
+                    .foregroundStyle(NativePalette.high)
+            }
             if event.startTime != nil {
                 Button {
-                    onMarkDone()
-                    dismiss()
+                    Task {
+                        isMarking = true
+                        markFailed = false
+                        if await onMarkDone() {
+                            dismiss()
+                        } else {
+                            markFailed = true
+                            isMarking = false
+                        }
+                    }
                 } label: {
-                    Label(l10n.markAsDone, systemImage: "checkmark")
-                        .font(.system(size: 17, weight: .semibold))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .foregroundStyle(Color(uiColor: .systemBackground))
-                        .background(NativePalette.accent, in: Capsule())
+                    Group {
+                        if isMarking {
+                            ProgressView().tint(Color(uiColor: .systemBackground))
+                        } else {
+                            Label(l10n.markAsDone, systemImage: "checkmark")
+                        }
+                    }
+                    .font(.system(size: 17, weight: .semibold))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 50)
+                    .foregroundStyle(Color(uiColor: .systemBackground))
+                    .background(NativePalette.accent, in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .disabled(isMarking)
             }
             if let link = event.link, let url = URL(string: link) {
                 Link(destination: url) {

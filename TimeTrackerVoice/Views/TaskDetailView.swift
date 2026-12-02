@@ -402,13 +402,13 @@ struct TaskDetailView: View {
     private func toggleStatus() {
         // Undo on a meeting's done task deletes it, which brings the meeting back.
         // Ask first when that would lose a category, notes or files the owner added.
-        if task.status == .done, let googleEventId = task.googleEventId {
-            let hasAttachments = !attachments.isEmpty || AttachmentManager.shared.taskIdsWithAttachments.contains(task.id)
-            let location = CalendarEventManager.shared.event(id: googleEventId)?.location
-            if task.hasAddedDetails(meetingLocation: location, hasAttachments: hasAttachments) {
-                confirmingUndo = true
-            } else {
-                deleteTask()
+        if task.status == .done, task.googleEventId != nil {
+            Task {
+                if await taskManager.meetingUndoNeedsConfirmation(task) {
+                    confirmingUndo = true
+                } else {
+                    deleteTask()
+                }
             }
             return
         }
