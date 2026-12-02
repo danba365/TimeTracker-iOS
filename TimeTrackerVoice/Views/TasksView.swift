@@ -69,6 +69,8 @@ struct AgendaItem: Identifiable {
 
     var hasTime: Bool { startTime != nil }
     var isOccasion: Bool { kind == .birthday || kind == .event }
+    /// Counted in the day's progress: tasks, and timed meetings (not done until marked done).
+    var countsAsTodo: Bool { kind == .task || (kind == .calendar && hasTime) }
 
     var startMinutes: Int? {
         guard let parts = startTime?.split(separator: ":"), parts.count >= 2,
@@ -104,6 +106,8 @@ struct TasksView: View {
     @State private var showingAddTask = false
     @State private var openedTask: TaskItem?
     @State private var openedCalendarEvent: CalendarEvent?
+    @State private var pendingUndo: TaskItem?  // meeting task with added details, waiting for confirmation
+    @State private var markDoneFailed = false
     @State private var now = Date()
 
     private let calendar = Calendar.current
@@ -134,8 +138,22 @@ struct TasksView: View {
                     .environmentObject(taskManager)
             }
             .sheet(item: $openedCalendarEvent) { event in
-                GoogleEventSheet(event: event)
+                GoogleEventSheet(event: event) { markMeetingDone(event) }
                     .presentationDetents([.medium])
+            }
+            .confirmationDialog(
+                l10n.removeFromDoneTitle,
+                isPresented: Binding(get: { pendingUndo != nil }, set: { if !$0 { pendingUndo = nil } }),
+                titleVisibility: .visible,
+                presenting: pendingUndo
+            ) { task in
+                Button(l10n.delete, role: .destructive) { deleteTask(task) }
+                Button(l10n.cancel, role: .cancel) {}
+            } message: { _ in
+                Text(l10n.removeFromDoneMessage)
+            }
+            .alert(l10n.markDoneFailed, isPresented: $markDoneFailed) {
+                Button(l10n.ok, role: .cancel) {}
             }
             .onAppear {
                 Task {
@@ -193,7 +211,7 @@ struct TasksView: View {
 
         ForEach(weekDays, id: \.self) { day in
             let items = agendaItems(for: day)
-            let tasks = items.filter { $0.kind == .task }
+            let tasks = items.filter(\.countsAsTodo)
 
             Section {
                 if items.isEmpty {
@@ -383,9 +401,10 @@ struct TasksView: View {
                 .foregroundStyle(NativePalette.muted)
                 .padding(.top, 4)
 
-            if let task = hero.task {
+            if hero.task != nil || hero.calendarEvent != nil {
                 Button {
-                    setStatus(task, done: true)
+                    if let task = hero.task { setStatus(task, done: true) }
+                    if let event = hero.calendarEvent { markMeetingDone(event) }
                 } label: {
                     Label(l10n.markDone, systemImage: "checkmark")
                         .font(.system(size: 17, weight: .semibold))
@@ -460,6 +479,7 @@ struct TasksView: View {
     private func agendaRow(_ item: AgendaItem) -> some View {
         AgendaRowView(item: item) {
             if let task = item.task { setStatus(task, done: !item.isDone) }
+            if let event = item.calendarEvent, item.hasTime { markMeetingDone(event) }
         }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -484,6 +504,13 @@ struct TasksView: View {
                           systemImage: item.isDone ? "arrow.uturn.backward" : "checkmark")
                 }
                 .tint(item.isDone ? .orange : NativePalette.done)
+            } else if let event = item.calendarEvent, item.hasTime {
+                Button {
+                    markMeetingDone(event)
+                } label: {
+                    Label(l10n.markDone, systemImage: "checkmark")
+                }
+                .tint(NativePalette.done)
             }
         }
     }
@@ -511,8 +538,35 @@ struct TasksView: View {
     }
 
     private func setStatus(_ task: TaskItem, done: Bool) {
+        // Undoing a meeting's done task deletes it, which brings the meeting back.
+        // Ask first when that would lose a category, notes or files the owner added.
+        if !done, let googleEventId = task.googleEventId {
+            let hasAttachments = AttachmentManager.shared.taskIdsWithAttachments.contains(task.id)
+            let location = calendarManager.event(id: googleEventId)?.location
+            if task.hasAddedDetails(meetingLocation: location, hasAttachments: hasAttachments) {
+                pendingUndo = task
+            } else {
+                deleteTask(task)
+            }
+            return
+        }
         Task {
             _ = try? await taskManager.updateTask(id: task.id, input: UpdateTaskInput(status: done ? .done : .todo))
+        }
+    }
+
+    /// Creates the meeting's done task; the task then replaces the meeting in the list.
+    private func markMeetingDone(_ event: CalendarEvent) {
+        Task {
+            do {
+                _ = try await taskManager.createTask(CreateTaskInput(meeting: event, userId: AuthManager.shared.currentUser?.id))
+            } catch TaskError.alreadyExists {
+                // Marked done on another device first: reload so its task replaces the meeting.
+                await refreshData()
+            } catch {
+                print("❌ Failed to mark meeting done: \(error)")
+                markDoneFailed = true
+            }
         }
     }
 
@@ -567,9 +621,12 @@ struct TasksView: View {
         }
 
         let tasks = dayTasks.filter { $0.taskType == .task }.sorted(by: byTime).map { task in
-            AgendaItem(
+            // A meeting's done task shows where it came from instead of its priority.
+            let fromMeeting = task.googleEventId != nil
+            return AgendaItem(
                 id: task.id, kind: .task, title: task.title,
-                meta: l10n.priorityName(task.priority), metaColor: NativePalette.priority(task.priority),
+                meta: fromMeeting ? l10n.googleCalendar : l10n.priorityName(task.priority),
+                metaColor: fromMeeting ? NativePalette.googleEvent : NativePalette.priority(task.priority),
                 startTime: Self.shortTime(task.startTime), endTime: Self.shortTime(task.endTime),
                 isDone: task.status == .done, isRecurring: task.isRecurring || task.parentTaskId != nil,
                 eventType: nil, task: task
@@ -608,7 +665,9 @@ struct TasksView: View {
             )
         }
 
-        let googleEvents = calendarManager.events(on: date).map { event in
+        // A meeting marked done is left out: its task takes its place.
+        let linkedEventIds = Set(taskManager.tasks.compactMap(\.googleEventId))
+        let googleEvents = calendarManager.openEvents(on: date, linkedEventIds: linkedEventIds).map { event in
             AgendaItem(
                 id: "gcal-\(event.id)", kind: .calendar, title: event.title,
                 meta: event.location ?? l10n.googleCalendar, metaColor: NativePalette.googleEvent,
@@ -740,7 +799,7 @@ private struct DayFocus {
         later = rest.filter { $0.hasTime && !$0.isOccasion }
         anytime = rest.filter { !$0.hasTime || $0.isOccasion }
         done = items.filter(\.isDone)
-        taskSegments = items.filter { $0.kind == .task }.map(\.isDone)
+        taskSegments = items.filter(\.countsAsTodo).map(\.isDone)
     }
 
     func heroBadge(l10n: L10n) -> String {
@@ -830,9 +889,19 @@ struct AgendaRowView: View {
                 .font(.system(size: 20))
                 .foregroundStyle(NativePalette.occasion)
         case .calendar:
-            Image(systemName: "calendar")
-                .font(.system(size: 20))
-                .foregroundStyle(NativePalette.googleEvent)
+            if item.hasTime {
+                // Timed meetings can be marked done, like tasks.
+                Button(action: onToggle) {
+                    Circle().strokeBorder(NativePalette.faint, lineWidth: 1.5)
+                        .frame(width: 26, height: 26)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(L10n.shared.markAsDone)
+            } else {
+                Image(systemName: "calendar")
+                    .font(.system(size: 20))
+                    .foregroundStyle(NativePalette.googleEvent)
+            }
         case .event:
             Image(systemName: item.eventType == .anniversary ? "heart.fill" : "star.fill")
                 .font(.system(size: 20))
@@ -955,7 +1024,9 @@ extension TaskItem: Hashable {
 
 struct GoogleEventSheet: View {
     let event: CalendarEvent
+    let onMarkDone: () -> Void
     @ObservedObject private var l10n = L10n.shared
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -972,6 +1043,20 @@ struct GoogleEventSheet: View {
                     .font(.system(size: 17))
             }
             Spacer()
+            if event.startTime != nil {
+                Button {
+                    onMarkDone()
+                    dismiss()
+                } label: {
+                    Label(l10n.markAsDone, systemImage: "checkmark")
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .foregroundStyle(Color(uiColor: .systemBackground))
+                        .background(NativePalette.accent, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
             if let link = event.link, let url = URL(string: link) {
                 Link(destination: url) {
                     Text(l10n.openInGoogleCalendar)

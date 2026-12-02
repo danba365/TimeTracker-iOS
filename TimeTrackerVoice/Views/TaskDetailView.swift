@@ -6,6 +6,7 @@ struct TaskDetailView: View {
     @State private var openingId: String?
     @State private var previewFile: PreviewFile?
     @State private var fileError: String?
+    @State private var confirmingUndo = false  // meeting task with added details
     let task: TaskItem
     @EnvironmentObject var taskManager: TaskManager
     @Environment(\.dismiss) private var dismiss
@@ -66,6 +67,12 @@ struct TaskDetailView: View {
         }
         .alert(fileError ?? "", isPresented: Binding(get: { fileError != nil }, set: { if !$0 { fileError = nil } })) {
             Button(L10n.shared.ok, role: .cancel) {}
+        }
+        .confirmationDialog(L10n.shared.removeFromDoneTitle, isPresented: $confirmingUndo, titleVisibility: .visible) {
+            Button(L10n.shared.delete, role: .destructive) { deleteTask() }
+            Button(L10n.shared.cancel, role: .cancel) {}
+        } message: {
+            Text(L10n.shared.removeFromDoneMessage)
         }
         .toolbarBackground(Color(hex: "1a1a2e"), for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
@@ -393,6 +400,18 @@ struct TaskDetailView: View {
     }
     
     private func toggleStatus() {
+        // Undo on a meeting's done task deletes it, which brings the meeting back.
+        // Ask first when that would lose a category, notes or files the owner added.
+        if task.status == .done, let googleEventId = task.googleEventId {
+            let hasAttachments = !attachments.isEmpty || AttachmentManager.shared.taskIdsWithAttachments.contains(task.id)
+            let location = CalendarEventManager.shared.event(id: googleEventId)?.location
+            if task.hasAddedDetails(meetingLocation: location, hasAttachments: hasAttachments) {
+                confirmingUndo = true
+            } else {
+                deleteTask()
+            }
+            return
+        }
         Task {
             let newStatus: TaskStatus = task.status == .done ? .todo : .done
             let input = UpdateTaskInput(status: newStatus)
