@@ -28,6 +28,23 @@ final class CalendarEventManager: ObservableObject {
         return events.filter { $0.date == day }
     }
 
+    /// Meetings on `date` that have no task: drops those the server linked (`taskId`) and those whose
+    /// id a loaded task carries (marked done in this session, or before the next fetch).
+    func openEvents(on date: Date, linkedEventIds: Set<String>) -> [CalendarEvent] {
+        events(on: date).filter { $0.taskId == nil && !linkedEventIds.contains($0.id) }
+    }
+
+    func event(id: String) -> CalendarEvent? {
+        events.first { $0.id == id }
+    }
+
+    /// The meeting's task was deleted: show the meeting again and keep the cache in step.
+    func unlinkTask(googleEventId: String) {
+        guard let index = events.firstIndex(where: { $0.id == googleEventId }) else { return }
+        events[index].taskId = nil
+        saveCache()
+    }
+
     /// Fetch events for [from, to] (inclusive). Keeps cached data on failure.
     func fetch(from: Date, to: Date) async {
         var components = URLComponents(string: Config.calendarEventsURL)
@@ -56,9 +73,7 @@ final class CalendarEventManager: ObservableObject {
             }
             let result = CalendarEventsResponse(connected: decoded.connected, reconnect: decoded.reconnect, events: merged)
             apply(result)
-            if let encoded = try? JSONEncoder().encode(result) {
-                UserDefaults.standard.set(encoded, forKey: cacheKey)
-            }
+            saveCache()
         } catch {
             print("⚠️ Google Calendar fetch failed: \(error)")
         }
@@ -99,6 +114,13 @@ final class CalendarEventManager: ObservableObject {
         isConnected = false
         needsReconnect = false
         UserDefaults.standard.removeObject(forKey: cacheKey)
+    }
+
+    private func saveCache() {
+        let snapshot = CalendarEventsResponse(connected: isConnected, reconnect: needsReconnect, events: events)
+        if let encoded = try? JSONEncoder().encode(snapshot) {
+            UserDefaults.standard.set(encoded, forKey: cacheKey)
+        }
     }
 
     private func apply(_ response: CalendarEventsResponse) {

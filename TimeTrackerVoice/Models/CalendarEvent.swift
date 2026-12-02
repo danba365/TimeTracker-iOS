@@ -11,6 +11,8 @@ struct CalendarEvent: Codable, Identifiable, Hashable {
     let allDay: Bool
     let location: String?
     let link: String?
+    /// The user's task created from this meeting (marked done), or nil. Absent in caches saved before it existed.
+    var taskId: String?
 }
 
 struct CalendarEventsResponse: Codable {

@@ -258,6 +258,10 @@ class TaskManager: ObservableObject {
         
         let (data, response) = try await URLSession.shared.data(for: request)
         
+        // 409: unique index on (user_id, google_event_id) — this meeting already has a task.
+        if input.googleEventId != nil, (response as? HTTPURLResponse)?.statusCode == 409 {
+            throw TaskError.alreadyExists
+        }
         guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 201 else {
             throw TaskError.createFailed
         }
@@ -332,10 +336,16 @@ class TaskManager: ObservableObject {
             throw TaskError.deleteFailed
         }
         
+        let googleEventId = tasks.first { $0.id == id }?.googleEventId
         tasks.removeAll { $0.id == id }
         
         // ✅ Save to cache after delete
         saveTasksToCache()
+        
+        // A meeting's done task is gone: show the meeting again now, without waiting for a refetch.
+        if let googleEventId {
+            CalendarEventManager.shared.unlinkTask(googleEventId: googleEventId)
+        }
         
         print("✅ Deleted task")
     }
@@ -408,6 +418,7 @@ enum TaskError: LocalizedError {
     case createFailed
     case updateFailed
     case deleteFailed
+    case alreadyExists  // the meeting was already marked done (another device)
     
     var errorDescription: String? {
         switch self {
@@ -419,6 +430,8 @@ enum TaskError: LocalizedError {
             return "Failed to update task"
         case .deleteFailed:
             return "Failed to delete task"
+        case .alreadyExists:
+            return "This meeting is already done"
         }
     }
 }
