@@ -70,10 +70,10 @@ enum SunriseTheme {
     
     enum Typography {
         // Large title - Rubik 28pt, weight 600
-        static let largeTitle = Font.custom("Rubik-Medium", size: 28, relativeTo: .largeTitle)
+        static let largeTitle = Font.custom("Rubik", size: 28, relativeTo: .largeTitle).weight(.medium)
         
         // Title - Rubik 22pt, weight 600
-        static let title = Font.custom("Rubik-Medium", size: 22, relativeTo: .title)
+        static let title = Font.custom("Rubik", size: 22, relativeTo: .title).weight(.medium)
         
         // Body - System (SF Pro) 16pt, weight 400
         static let body = Font.system(size: 16, weight: .regular)
@@ -83,12 +83,12 @@ enum SunriseTheme {
         static let caption = Font.system(size: 13, weight: .regular)
         
         // For Hebrew text - Rubik supports Hebrew beautifully
-        static let hebrewTitle = Font.custom("Rubik-Medium", size: 22, relativeTo: .title)
-        static let hebrewBody = Font.custom("Rubik-Regular", size: 16, relativeTo: .body)
+        static let hebrewTitle = Font.custom("Rubik", size: 22, relativeTo: .title).weight(.medium)
+        static let hebrewBody = Font.custom("Rubik", size: 16, relativeTo: .body)
         
         // Large hour numbers - Rubik Medium, custom size
         static func hourNumber(size: CGFloat = 72) -> Font {
-            Font.custom("Rubik-Medium", size: size, relativeTo: .largeTitle)
+            Font.custom("Rubik", size: size, relativeTo: .largeTitle).weight(.medium)
         }
     }
     
