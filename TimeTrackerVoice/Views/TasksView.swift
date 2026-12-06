@@ -139,7 +139,7 @@ struct TasksView: View {
                     .presentationDetents([.medium])
             }
             .sheet(isPresented: $showingGoals) {
-                WeeklyGoalsView()
+                WeeklyBalanceView()
             }
             .onAppear {
                 Task {
@@ -167,7 +167,7 @@ struct TasksView: View {
             } label: {
                 Image(systemName: "target")
             }
-            .accessibilityLabel(l10n.currentLanguage == .hebrew ? "יעדים שבועיים" : "Weekly goals")
+            .accessibilityLabel(l10n.currentLanguage == .hebrew ? "האיזון של השבוע" : "This week's balance")
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             switch mode {
