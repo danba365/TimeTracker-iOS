@@ -102,6 +102,7 @@ struct TasksView: View {
     @State private var selectedDate = Calendar.current.startOfDay(for: Date())
     @State private var showDone = false
     @State private var showingAddTask = false
+    @State private var showingGoals = false
     @State private var openedTask: TaskItem?
     @State private var openedCalendarEvent: CalendarEvent?
     @State private var now = Date()
@@ -137,6 +138,9 @@ struct TasksView: View {
                 GoogleEventSheet(event: event)
                     .presentationDetents([.medium])
             }
+            .sheet(isPresented: $showingGoals) {
+                WeeklyGoalsView()
+            }
             .onAppear {
                 Task {
                     await taskManager.fetchTasks()
@@ -157,6 +161,14 @@ struct TasksView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Button {
+                showingGoals = true
+            } label: {
+                Image(systemName: "target")
+            }
+            .accessibilityLabel(l10n.currentLanguage == .hebrew ? "יעדים שבועיים" : "Weekly goals")
+        }
         ToolbarItemGroup(placement: .topBarTrailing) {
             switch mode {
             case .week:
@@ -854,6 +866,8 @@ struct NewTaskSheet: View {
     @State private var time = Date()
     @State private var priority: Priority = .medium
     @State private var isReminder = false
+    @State private var lifeArea: SunriseTheme.LifeArea?
+    @State private var durationMinutes = 60
     @State private var isSaving = false
     @State private var failed = false
 
@@ -883,6 +897,27 @@ struct NewTaskSheet: View {
                 }
 
                 if !isReminder {
+                    Section {
+                        LifeAreaPicker(selection: $lifeArea.animation())
+                        if lifeArea != nil {
+                            Stepper(value: $durationMinutes, in: 15...600, step: 15) {
+                                HStack {
+                                    Text(l10n.currentLanguage == .hebrew ? "משך" : "Duration")
+                                    Spacer()
+                                    Text(LifeAreaDuration.text(durationMinutes))
+                                        .foregroundStyle(NativePalette.muted)
+                                        .monospacedDigit()
+                                }
+                            }
+                        }
+                    } footer: {
+                        if lifeArea != nil {
+                            Text(l10n.currentLanguage == .hebrew
+                                 ? "נספר ליעד השבועי של התחום כשהמשימה מסומנת כבוצעה."
+                                 : "Counts toward this area's weekly goal once the task is done.")
+                        }
+                    }
+
                     Section(l10n.priorityLabel) {
                         Picker(l10n.priorityLabel, selection: $priority) {
                             ForEach(Priority.allCases, id: \.self) { p in
@@ -924,6 +959,13 @@ struct NewTaskSheet: View {
             formatter.locale = Locale(identifier: "en_US_POSIX")
             formatter.dateFormat = "HH:mm"
             input.startTime = formatter.string(from: time)
+            if !isReminder, lifeArea != nil {
+                input.endTime = formatter.string(from: time.addingTimeInterval(Double(durationMinutes) * 60))
+            }
+        }
+        if !isReminder, let lifeArea {
+            input.lifeAreaKey = lifeArea.key
+            input.durationMinutes = durationMinutes
         }
         input.taskType = isReminder ? .reminder : .task
         input.priority = priority

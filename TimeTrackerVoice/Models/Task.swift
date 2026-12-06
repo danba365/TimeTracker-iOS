@@ -39,6 +39,8 @@ struct TaskItem: Identifiable, Codable {
     var isRecurring: Bool
     var parentTaskId: String?  // For recurring task instances
     var linkUrl: String?  // Optional web link (Social Plans: a movie, show or place)
+    var lifeAreaKey: String?  // tasks.life_area: one of the 6 life areas, or nil
+    var durationMinutes: Int?  // tasks.duration_minutes: time it counts toward its area
     var createdAt: String
     var updatedAt: String
     
@@ -51,9 +53,14 @@ struct TaskItem: Identifiable, Codable {
         case isRecurring = "is_recurring"
         case parentTaskId = "parent_task_id"
         case linkUrl = "link_url"
+        case lifeAreaKey = "life_area"
+        case durationMinutes = "duration_minutes"
         case createdAt = "created_at"
         case updatedAt = "updated_at"
     }
+
+    /// The life area this task counts toward (nil if untagged or an unknown key).
+    var lifeArea: SunriseTheme.LifeArea? { SunriseTheme.LifeArea(key: lifeAreaKey) }
     
     /// Returns true if this task should be displayed on a given date
     /// Recurring parent tasks are only shown on their original date, not on instance dates
@@ -104,6 +111,10 @@ struct CreateTaskInput: Codable {
     var isRecurring: Bool = false
     var userId: String?  // Required for Supabase RLS
     var linkUrl: String?
+    /// Left out of the request when nil, so creating tasks keeps working
+    /// before the life-areas migration has run.
+    var lifeAreaKey: String?
+    var durationMinutes: Int?
     
     enum CodingKeys: String, CodingKey {
         case title, description, date, priority, status, tags
@@ -114,6 +125,8 @@ struct CreateTaskInput: Codable {
         case isRecurring = "is_recurring"
         case userId = "user_id"
         case linkUrl = "link_url"
+        case lifeAreaKey = "life_area"
+        case durationMinutes = "duration_minutes"
     }
 }
 
@@ -128,6 +141,9 @@ struct UpdateTaskInput: Codable {
     var taskType: TaskType?
     /// nil leaves the link alone; .some(nil) clears it (sent as JSON null).
     var linkUrl: String?? = nil
+    /// Same nil / .some(nil) rule as linkUrl.
+    var lifeAreaKey: String?? = nil
+    var durationMinutes: Int?? = nil
     
     enum CodingKeys: String, CodingKey {
         case title, description, date, priority, status
@@ -135,6 +151,8 @@ struct UpdateTaskInput: Codable {
         case endTime = "end_time"
         case taskType = "task_type"
         case linkUrl = "link_url"
+        case lifeAreaKey = "life_area"
+        case durationMinutes = "duration_minutes"
     }
 }
 
