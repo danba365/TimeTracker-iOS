@@ -52,9 +52,7 @@
 	</array>
 	<key>UIAppFonts</key>
 	<array>
-		<string>Fonts/Rubik-Variable.ttf</string>
-		<string>Fonts/Rubik-Regular.ttf</string>
-		<string>Fonts/Rubik-Medium.ttf</string>
+		<string>Rubik-Variable.ttf</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict/>

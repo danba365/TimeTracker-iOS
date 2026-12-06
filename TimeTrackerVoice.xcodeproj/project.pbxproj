@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5A1E0A0EB000000000000002 /* WeeklyBalanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1E0A0EB000000000000001 /* WeeklyBalanceView.swift */; };
+		5A1E0A0EB000000000000004 /* Rubik-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5A1E0A0EB000000000000003 /* Rubik-Variable.ttf */; };
 		5A1E0A0EA000000000000002 /* SunriseTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1E0A0EA000000000000001 /* SunriseTheme.swift */; };
 		5A1E0A0EA000000000000004 /* AreaLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1E0A0EA000000000000003 /* AreaLabel.swift */; };
 		5A1E0A0EA000000000000006 /* BalanceStone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1E0A0EA000000000000005 /* BalanceStone.swift */; };
@@ -57,6 +59,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		5A1E0A0EB000000000000001 /* WeeklyBalanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyBalanceView.swift; sourceTree = "<group>"; };
+		5A1E0A0EB000000000000003 /* Rubik-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Rubik-Variable.ttf"; sourceTree = "<group>"; };
 		5A1E0A0EA000000000000001 /* SunriseTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunriseTheme.swift; sourceTree = "<group>"; };
 		5A1E0A0EA000000000000003 /* AreaLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AreaLabel.swift; sourceTree = "<group>"; };
 		5A1E0A0EA000000000000005 /* BalanceStone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BalanceStone.swift; sourceTree = "<group>"; };
@@ -119,6 +123,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		5A1E0A0EB000000000000005 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				5A1E0A0EB000000000000003 /* Rubik-Variable.ttf */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
 		5A1E0A0EA000000000000099 /* DesignSystem */ = {
 			isa = PBXGroup;
 			children = (
@@ -133,6 +145,7 @@
 			isa = PBXGroup;
 			children = (
 				DEDCF222DC775249AD1DBDE6 /* Assets.xcassets */,
+				5A1E0A0EB000000000000005 /* Fonts */,
 				75BE21884DDAC8E10F4EDFCB /* Info.plist */,
 			);
 			path = Resources;
@@ -164,6 +177,7 @@
 			isa = PBXGroup;
 			children = (
 				5A1E0A0EA000000000000013 /* WeeklyGoalsView.swift */,
+				5A1E0A0EB000000000000001 /* WeeklyBalanceView.swift */,
 				4B45E0C0F046463E901D90CF /* AuthView.swift */,
 				1CBBA4C145D6716BB9707F68 /* ChatView.swift */,
 				E07C26511213892E131CDC83 /* ContactDetailView.swift */,
@@ -309,6 +323,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FCC2ABADBA2DCC0BC9E88868 /* Assets.xcassets in Resources */,
+				5A1E0A0EB000000000000004 /* Rubik-Variable.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -320,6 +335,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9CB97603F3E33B4B06D82F5C /* AudioStreamManager.swift in Sources */,
+				5A1E0A0EB000000000000002 /* WeeklyBalanceView.swift in Sources */,
 				D3CE25E03C1A76C43FE3D1EB /* AuthManager.swift in Sources */,
 				96F45E29A73F59EEBF2115DE /* AuthView.swift in Sources */,
 				747020AB23CEDE8553123EA3 /* ChatView.swift in Sources */,
