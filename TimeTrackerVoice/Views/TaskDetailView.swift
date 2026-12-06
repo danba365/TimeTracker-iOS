@@ -6,6 +6,9 @@ struct TaskDetailView: View {
     @State private var openingId: String?
     @State private var previewFile: PreviewFile?
     @State private var fileError: String?
+    @State private var lifeArea: SunriseTheme.LifeArea?
+    @State private var areaMinutes = 60
+    @State private var areaSaveFailed = false
     @State private var confirmingUndo = false  // meeting task with added details
     let task: TaskItem
     @EnvironmentObject var taskManager: TaskManager
@@ -37,6 +40,10 @@ struct TaskDetailView: View {
                     
                     // Details Section
                     detailsSection
+
+                    if task.taskType == .task {
+                        lifeAreaSection
+                    }
                     
                     // Description Section
                     if let description = task.description, !description.isEmpty {
@@ -60,6 +67,11 @@ struct TaskDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             attachments = (try? await AttachmentManager.shared.attachments(for: task.id)) ?? []
+        }
+        .onAppear {
+            lifeArea = task.lifeArea
+            let minutes = LifeAreaWeek.minutes(for: task)
+            areaMinutes = minutes > 0 ? minutes : 60
         }
         .fullScreenCover(item: $previewFile) { file in
             AttachmentPreview(fileURL: file.url, onDismiss: { previewFile = nil })
@@ -210,6 +222,78 @@ struct TaskDetailView: View {
         .cornerRadius(16)
     }
     
+    // MARK: - Life Area Section
+
+    private var lifeAreaSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                if let lifeArea {
+                    AreaLabel(area: lifeArea, size: 32)
+                } else {
+                    Image(systemName: "circle.dashed")
+                        .font(.system(size: 20))
+                        .foregroundColor(Color(hex: "94a3b8"))
+                        .frame(width: 32, height: 32)
+                }
+                Text(isHebrew ? "תחום חיים" : "Life area")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Color(hex: "94a3b8"))
+                Spacer()
+                Menu {
+                    Button(isHebrew ? "ללא" : "None") { saveArea(nil, minutes: areaMinutes) }
+                    ForEach(SunriseTheme.LifeArea.allCases) { area in
+                        Button(area.localizedName) { saveArea(area, minutes: areaMinutes) }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(lifeArea?.localizedName ?? (isHebrew ? "בחר" : "Choose"))
+                        Image(systemName: "chevron.up.chevron.down").font(.system(size: 11))
+                    }
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundColor(.white)
+                }
+            }
+            if lifeArea != nil {
+                Stepper(value: Binding(get: { areaMinutes }, set: { saveArea(lifeArea, minutes: $0) }),
+                        in: 15...600, step: 15) {
+                    HStack {
+                        Text(isHebrew ? "משך" : "Duration")
+                            .foregroundColor(Color(hex: "94a3b8"))
+                        Spacer()
+                        Text(LifeAreaDuration.text(areaMinutes))
+                            .foregroundColor(.white)
+                            .monospacedDigit()
+                    }
+                    .font(.system(size: 15))
+                }
+            }
+            if areaSaveFailed {
+                Text(isHebrew ? "השמירה נכשלה" : "Couldn't save")
+                    .font(.system(size: 12))
+                    .foregroundColor(Color(hex: "ef4444"))
+            }
+        }
+        .padding(16)
+        .background(Color.white.opacity(0.05))
+        .cornerRadius(16)
+    }
+
+    private func saveArea(_ area: SunriseTheme.LifeArea?, minutes: Int) {
+        lifeArea = area
+        areaMinutes = minutes
+        var input = UpdateTaskInput()
+        input.lifeAreaKey = .some(area?.key)
+        input.durationMinutes = .some(area == nil ? nil : minutes)
+        Task {
+            do {
+                _ = try await taskManager.updateTask(id: task.id, input: input)
+                areaSaveFailed = false
+            } catch {
+                areaSaveFailed = true
+            }
+        }
+    }
+
     // MARK: - Files Section
 
     private var filesSection: some View {

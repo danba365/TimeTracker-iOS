@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5A1E0A0EA000000000000002 /* SunriseTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1E0A0EA000000000000001 /* SunriseTheme.swift */; };
+		5A1E0A0EA000000000000004 /* AreaLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1E0A0EA000000000000003 /* AreaLabel.swift */; };
+		5A1E0A0EA000000000000006 /* BalanceStone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1E0A0EA000000000000005 /* BalanceStone.swift */; };
+		5A1E0A0EA000000000000010 /* WeeklyBalance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1E0A0EA000000000000009 /* WeeklyBalance.swift */; };
+		5A1E0A0EA000000000000012 /* LifeAreaGoalsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1E0A0EA000000000000011 /* LifeAreaGoalsManager.swift */; };
+		5A1E0A0EA000000000000014 /* WeeklyGoalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1E0A0EA000000000000013 /* WeeklyGoalsView.swift */; };
 		055B6BC52A2591569642868F /* ContactsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AB28059F207891C60A96719 /* ContactsView.swift */; };
 		074830BC46C4B4C9BF728030 /* EventManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18540623942D6EA0151F7DF0 /* EventManager.swift */; };
 		1E41C54FF5AB30F421AB9E3E /* SpeechRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DDA6543A138620C0DCA7CA2 /* SpeechRecognizer.swift */; };
@@ -51,6 +57,12 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		5A1E0A0EA000000000000001 /* SunriseTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunriseTheme.swift; sourceTree = "<group>"; };
+		5A1E0A0EA000000000000003 /* AreaLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AreaLabel.swift; sourceTree = "<group>"; };
+		5A1E0A0EA000000000000005 /* BalanceStone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BalanceStone.swift; sourceTree = "<group>"; };
+		5A1E0A0EA000000000000009 /* WeeklyBalance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyBalance.swift; sourceTree = "<group>"; };
+		5A1E0A0EA000000000000011 /* LifeAreaGoalsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeAreaGoalsManager.swift; sourceTree = "<group>"; };
+		5A1E0A0EA000000000000013 /* WeeklyGoalsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyGoalsView.swift; sourceTree = "<group>"; };
 		00D5D11E54C27CCBA0960448 /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
 		0D2477154C54FC4FD6E11889 /* TasksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksView.swift; sourceTree = "<group>"; };
 		18540623942D6EA0151F7DF0 /* EventManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventManager.swift; sourceTree = "<group>"; };
@@ -107,6 +119,16 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		5A1E0A0EA000000000000099 /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				5A1E0A0EA000000000000001 /* SunriseTheme.swift */,
+				5A1E0A0EA000000000000003 /* AreaLabel.swift */,
+				5A1E0A0EA000000000000005 /* BalanceStone.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
 		0C79994C598EEACFFCB66D0E /* Resources */ = {
 			isa = PBXGroup;
 			children = (
@@ -128,6 +150,7 @@
 			isa = PBXGroup;
 			children = (
 				9B514840E95DD22F84C2DA7D /* App */,
+				5A1E0A0EA000000000000099 /* DesignSystem */,
 				8A5DFE08CEF31543ECEEE00B /* Models */,
 				0C79994C598EEACFFCB66D0E /* Resources */,
 				981D463D35D306F27EF28DEC /* Services */,
@@ -140,6 +163,7 @@
 		779EE6FC4E2B903F0FCE5759 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				5A1E0A0EA000000000000013 /* WeeklyGoalsView.swift */,
 				4B45E0C0F046463E901D90CF /* AuthView.swift */,
 				1CBBA4C145D6716BB9707F68 /* ChatView.swift */,
 				E07C26511213892E131CDC83 /* ContactDetailView.swift */,
@@ -161,6 +185,7 @@
 		8A5DFE08CEF31543ECEEE00B /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				5A1E0A0EA000000000000009 /* WeeklyBalance.swift */,
 				A1C0FFEE0000000000000002 /* CalendarEvent.swift */,
 				A1C0FFEE0000000000000012 /* TaskAttachment.swift */,
 				516A5D11831B35E6661F3CE8 /* Event.swift */,
@@ -174,6 +199,7 @@
 		981D463D35D306F27EF28DEC /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				5A1E0A0EA000000000000011 /* LifeAreaGoalsManager.swift */,
 				53EA97FB722407D2230B4B9C /* AudioStreamManager.swift */,
 				2D3FD0263B3A11FBBA221B23 /* AuthManager.swift */,
 				A1C0FFEE0000000000000004 /* CalendarEventManager.swift */,
@@ -307,6 +333,12 @@
 				AAE81084F1F348276C9EB4E9 /* KeychainHelper.swift in Sources */,
 				4F7F7EBEFACCE6366F5CC214 /* L10n.swift in Sources */,
 				2F10BEB9CE8A8673D8707F30 /* ListsView.swift in Sources */,
+				5A1E0A0EA000000000000002 /* SunriseTheme.swift in Sources */,
+				5A1E0A0EA000000000000004 /* AreaLabel.swift in Sources */,
+				5A1E0A0EA000000000000006 /* BalanceStone.swift in Sources */,
+				5A1E0A0EA000000000000010 /* WeeklyBalance.swift in Sources */,
+				5A1E0A0EA000000000000012 /* LifeAreaGoalsManager.swift in Sources */,
+				5A1E0A0EA000000000000014 /* WeeklyGoalsView.swift in Sources */,
 				9A430235AECA4C69410072E4 /* MainTabView.swift in Sources */,
 				819277D28E4F0542F50FAA2A /* NetworkMonitor.swift in Sources */,
 				ED552C106B5A3A2A11BC4E9E /* PeopleManager.swift in Sources */,

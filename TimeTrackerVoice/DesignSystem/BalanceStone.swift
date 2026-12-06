@@ -91,7 +91,7 @@ struct BalanceStone: View {
                 rx: scaledRx,
                 ry: scaledRy,
                 rotation: rotation,
-                color: Color(stone.area.color)
+                color: stone.area.color
             )
         }
     }
