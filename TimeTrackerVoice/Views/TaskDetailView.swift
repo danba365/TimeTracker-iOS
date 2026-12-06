@@ -9,6 +9,7 @@ struct TaskDetailView: View {
     @State private var lifeArea: SunriseTheme.LifeArea?
     @State private var areaMinutes = 60
     @State private var areaSaveFailed = false
+    @State private var confirmingUndo = false  // meeting task with added details
     let task: TaskItem
     @EnvironmentObject var taskManager: TaskManager
     @Environment(\.dismiss) private var dismiss
@@ -78,6 +79,12 @@ struct TaskDetailView: View {
         }
         .alert(fileError ?? "", isPresented: Binding(get: { fileError != nil }, set: { if !$0 { fileError = nil } })) {
             Button(L10n.shared.ok, role: .cancel) {}
+        }
+        .confirmationDialog(L10n.shared.removeFromDoneTitle, isPresented: $confirmingUndo, titleVisibility: .visible) {
+            Button(L10n.shared.delete, role: .destructive) { deleteTask() }
+            Button(L10n.shared.cancel, role: .cancel) {}
+        } message: {
+            Text(L10n.shared.removeFromDoneMessage)
         }
         .toolbarBackground(Color(hex: "1a1a2e"), for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
@@ -477,6 +484,18 @@ struct TaskDetailView: View {
     }
     
     private func toggleStatus() {
+        // Undo on a meeting's done task deletes it, which brings the meeting back.
+        // Ask first when that would lose a category, notes or files the owner added.
+        if task.status == .done, task.googleEventId != nil {
+            Task {
+                if await taskManager.meetingUndoNeedsConfirmation(task) {
+                    confirmingUndo = true
+                } else {
+                    deleteTask()
+                }
+            }
+            return
+        }
         Task {
             let newStatus: TaskStatus = task.status == .done ? .todo : .done
             let input = UpdateTaskInput(status: newStatus)

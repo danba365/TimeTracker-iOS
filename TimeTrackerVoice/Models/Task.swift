@@ -41,6 +41,7 @@ struct TaskItem: Identifiable, Codable {
     var linkUrl: String?  // Optional web link (Social Plans: a movie, show or place)
     var lifeAreaKey: String?  // tasks.life_area: one of the 6 life areas, or nil
     var durationMinutes: Int?  // tasks.duration_minutes: time it counts toward its area
+    var googleEventId: String?  // Google Calendar meeting this task was created from (marked done)
     var createdAt: String
     var updatedAt: String
     
@@ -55,6 +56,7 @@ struct TaskItem: Identifiable, Codable {
         case linkUrl = "link_url"
         case lifeAreaKey = "life_area"
         case durationMinutes = "duration_minutes"
+        case googleEventId = "google_event_id"
         case createdAt = "created_at"
         case updatedAt = "updated_at"
     }
@@ -115,6 +117,7 @@ struct CreateTaskInput: Codable {
     /// before the life-areas migration has run.
     var lifeAreaKey: String?
     var durationMinutes: Int?
+    var googleEventId: String?  // Sent only when set, so plain task saves never depend on the column
     
     enum CodingKeys: String, CodingKey {
         case title, description, date, priority, status, tags
@@ -127,6 +130,54 @@ struct CreateTaskInput: Codable {
         case linkUrl = "link_url"
         case lifeAreaKey = "life_area"
         case durationMinutes = "duration_minutes"
+        case googleEventId = "google_event_id"
+    }
+}
+
+// MARK: - Meetings marked done
+
+extension CreateTaskInput {
+    /// The done task created when a timed meeting is marked done (same rules as the web app).
+    /// A snapshot: later changes in Google don't touch it. A meeting that ends after midnight keeps
+    /// its start; its end is capped at 23:59. A missing or non-http(s) link is dropped.
+    init(meeting: CalendarEvent, userId: String?) {
+        var end = meeting.endTime
+        if let start = meeting.startTime, let e = end, e < start { end = "23:59" }
+        let scheme = meeting.link.flatMap { URL(string: $0)?.scheme?.lowercased() }
+        let location = meeting.location?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.init(
+            title: meeting.title,
+            description: (location?.isEmpty ?? true) ? nil : meeting.location,
+            date: meeting.date,
+            startTime: meeting.startTime,
+            endTime: end,
+            priority: .medium,
+            status: .done,
+            taskType: .task,
+            categoryId: nil,
+            userId: userId,
+            linkUrl: (scheme == "http" || scheme == "https") ? meeting.link : nil,
+            googleEventId: meeting.id
+        )
+    }
+}
+
+extension TaskItem {
+    /// True when the owner added something to a meeting's done task that deleting it would lose:
+    /// a category, attachments, or notes other than the meeting's copied location.
+    func hasAddedDetails(meetingLocation: String?, hasAttachments: Bool) -> Bool {
+        if categoryId != nil || hasAttachments { return true }
+        let notes = description?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let location = meetingLocation?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return !notes.isEmpty && notes != location
+    }
+
+    /// Whether undoing a meeting's done task must ask before deleting it. Decides from the server's
+    /// current copy of the task and its file count (details are added on the web, so the phone's copy
+    /// can be stale). nil means that read failed: ask rather than risk deleting what was added.
+    static func undoNeedsConfirmation(current: TaskItem?, attachmentCount: Int?, meetingLocation: String?) -> Bool {
+        guard let current, let attachmentCount else { return true }
+        return current.hasAddedDetails(meetingLocation: meetingLocation, hasAttachments: attachmentCount > 0)
     }
 }
 
