@@ -94,6 +94,10 @@ final class L10n: ObservableObject {
     var completedSection: String { isHebrew ? "הושלמו" : "Done" }
     var now: String { isHebrew ? "עכשיו" : "Now" }
     var markDone: String { isHebrew ? "בוצע" : "Done" }
+    var markAsDone: String { isHebrew ? "סמן כבוצע" : "Mark as done" }
+    var markDoneFailed: String { isHebrew ? "לא הצלחנו לסמן את הפגישה כבוצעה. נסו שוב." : "Couldn't mark the meeting as done. Try again." }
+    var removeFromDoneTitle: String { isHebrew ? "להסיר מהבוצעים?" : "Remove from done?" }
+    var removeFromDoneMessage: String { isHebrew ? "זה ימחק את הקטגוריה, ההערות והקבצים שהוספת." : "This removes the category, notes and files you added." }
     func progress(done: Int, total: Int) -> String {
         isHebrew ? "\(done) מתוך \(total) הושלמו" : "\(done) of \(total) done"
     }
